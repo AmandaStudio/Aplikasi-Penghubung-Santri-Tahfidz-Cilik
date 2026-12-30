@@ -1,0 +1,8 @@
+{
+  "appId": "id.kampoengtahfidz.cilik",
+  "appName": "Kampoeng Tahfidz Cilik",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
