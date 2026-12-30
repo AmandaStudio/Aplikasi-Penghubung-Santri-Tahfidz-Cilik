@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Pasang dependensi Capacitor
+        run: npm install
+
+      - name: Buat proyek Android
+        run: npx cap add android
+
+      - name: Buat ikon dan splash launcher otomatis
+        run: npx @capacitor/assets generate --android
+
+      - name: Izinkan akses internet dan audio pada Android
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android.permission.INTERNET")) {
+              xml = xml.replace("<application", "    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <application");
+            }
+            if (!xml.includes("usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
+            }
+            fs.writeFileSync(p, xml);
+          '
+
+      - name: Sinkronkan file web ke Android
+        run: npx cap sync android
+
+      - name: Kompilasi APK Debug
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Unggah hasil APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kampoeng-tahfidz-cilik-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
