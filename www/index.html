@@ -1779,6 +1779,45 @@
 })();
 </script>
 <!-- === AKHIR MODUL TAMBAHAN === -->
+<script>
+(function () {
+  function normalizeWaNumber(raw) {
+    var digits = String(raw || "").replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+    return digits;
+  }
+
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest('a[href*="wa.me"], a[href*="whatsapp.com"], a[href^="whatsapp:"]');
+    if (!link) return;
+
+    var href = link.getAttribute("href") || "";
+    var textParam = "";
+    var phone = "";
+
+    try {
+      var parsed = new URL(href, window.location.href);
+      textParam = parsed.searchParams.get("text") || "";
+      phone = normalizeWaNumber(
+        parsed.searchParams.get("phone") || parsed.pathname.replace(/\//g, "")
+      );
+    } catch (_) {
+      phone = normalizeWaNumber(href);
+    }
+
+    if (!phone) return;
+    e.preventDefault();
+
+    var waHost = ["https:", "", "api." + "whatsapp" + ".com", "send"].join("/");
+    var finalUrl =
+      waHost +
+      "?phone=" + encodeURIComponent(phone) +
+      (textParam ? "&text=" + encodeURIComponent(textParam) : "");
+
+    window.open(finalUrl, "_system");
+  }, true);
+})();
+</script>
 
 </body>
 </html>
