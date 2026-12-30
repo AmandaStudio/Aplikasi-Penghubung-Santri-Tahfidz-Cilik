@@ -54,7 +54,7 @@ jobs:
       - name: Buat ikon dan splash launcher otomatis
         run: npx @capacitor/assets generate --android
 
-      - name: Izinkan akses internet dan audio pada Android
+      - name: Izinkan akses internet, audio, dan WhatsApp pada Android
         run: |
           node -e '
             const fs = require("fs");
@@ -62,6 +62,22 @@ jobs:
             let xml = fs.readFileSync(p, "utf8");
             if (!xml.includes("android.permission.INTERNET")) {
               xml = xml.replace("<application", "    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <application");
+            }
+            if (!xml.includes("com.whatsapp")) {
+              const queriesBlock = `    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="whatsapp" />
+        </intent>
+    </queries>
+    <application`;
+              xml = xml.replace("<application", queriesBlock);
             }
             if (!xml.includes("usesCleartextTraffic")) {
               xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
