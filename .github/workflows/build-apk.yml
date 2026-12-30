@@ -34,15 +34,7 @@ jobs:
         run: |
           mkdir -p keystore-auto
           if [ ! -f keystore-auto/ktc-release.jks ]; then
-            keytool -genkeypair -v \
-              -keystore keystore-auto/ktc-release.jks \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -alias ktc-key \
-              -storepass ktc123456 \
-              -keypass ktc123456 \
-              -dname "CN=Kampoeng Tahfidz Cilik, OU=App, O=KTC, L=Bekasi, ST=Jawa Barat, C=ID"
+            keytool -genkeypair -v -keystore keystore-auto/ktc-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ktc-key -storepass ktc123456 -keypass ktc123456 -dname "CN=Kampoeng Tahfidz Cilik, OU=App, O=KTC, L=Bekasi, ST=Jawa Barat, C=ID"
           fi
 
       - name: Pasang dependensi Capacitor
@@ -56,62 +48,14 @@ jobs:
 
       - name: Izinkan akses internet, audio, dan WhatsApp pada Android
         run: |
-          node -e '
-            const fs = require("fs");
-            const p = "android/app/src/main/AndroidManifest.xml";
-            let xml = fs.readFileSync(p, "utf8");
-            if (!xml.includes("android.permission.INTERNET")) {
-              xml = xml.replace("<application", "    <uses-permission android:name=\"android.permission.INTERNET\" />\n    <application");
-            }
-            if (!xml.includes("com.whatsapp")) {
-              const queriesBlock = `    <queries>
-        <package android:name="com.whatsapp" />
-        <package android:name="com.whatsapp.w4b" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="https" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="whatsapp" />
-        </intent>
-    </queries>
-    <application`;
-              xml = xml.replace("<application", queriesBlock);
-            }
-            if (!xml.includes("usesCleartextTraffic")) {
-              xml = xml.replace("<application", "<application android:usesCleartextTraffic=\"true\"");
-            }
-            fs.writeFileSync(p, xml);
-          '
+          node -e 'const fs=require("fs");const p="android/app/src/main/AndroidManifest.xml";let xml=fs.readFileSync(p,"utf8");if(!xml.includes("android.permission.INTERNET")){xml=xml.replace("<application","<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application");}if(!xml.includes("com.whatsapp")){const q="<queries><package android:name=\"com.whatsapp\" /><package android:name=\"com.whatsapp.w4b\" /><intent><action android:name=\"android.intent.action.VIEW\" /><data android:scheme=\"https\" /></intent><intent><action android:name=\"android.intent.action.VIEW\" /><data android:scheme=\"whatsapp\" /></intent></queries>\n    <application";xml=xml.replace("<application",q);}if(!xml.includes("usesCleartextTraffic")){xml=xml.replace("<application","<application android:usesCleartextTraffic=\"true\"");}fs.writeFileSync(p,xml);'
 
       - name: Salin keystore dan atur versi rilis di Gradle
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
           cp keystore-auto/ktc-release.jks android/app/ktc-release.jks
-          node -e '
-            const fs = require("fs");
-            const p = "android/app/build.gradle";
-            let g = fs.readFileSync(p, "utf8");
-            g = g.replace(/versionCode\s+\d+/, "versionCode " + process.env.RUN_NUM);
-            g = g.replace(/versionName\s+"[^"]+"/, "versionName \"1.0." + process.env.RUN_NUM + "\"");
-            const signingBlock = `
-                signingConfigs {
-                    release {
-                        storeFile file("ktc-release.jks")
-                        storePassword "ktc123456"
-                        keyAlias "ktc-key"
-                        keyPassword "ktc123456"
-                    }
-                }
-                buildTypes {
-                    release {
-                        signingConfig signingConfigs.release
-            `;
-            g = g.replace(/buildTypes\s*\{\s*release\s*\{/, signingBlock);
-            fs.writeFileSync(p, g);
-          '
+          node -e 'const fs=require("fs");const p="android/app/build.gradle";let g=fs.readFileSync(p,"utf8");g=g.replace(/versionCode\s+\d+/,"versionCode "+process.env.RUN_NUM);g=g.replace(/versionName\s+"[^"]+"/,"versionName \"1.0."+process.env.RUN_NUM+"\"");const s="signingConfigs { release { storeFile file(\"ktc-release.jks\")\nstorePassword \"ktc123456\"\nkeyAlias \"ktc-key\"\nkeyPassword \"ktc123456\" } }\nbuildTypes { release { signingConfig signingConfigs.release ";g=g.replace(/buildTypes\s*\{\s*release\s*\{/,s);fs.writeFileSync(p,g);'
 
       - name: Sinkronkan file web ke Android
         run: npx cap sync android
