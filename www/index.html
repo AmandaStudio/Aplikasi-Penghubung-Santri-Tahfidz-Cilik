@@ -1091,7 +1091,7 @@
     const wali = document.getElementById('ppdbWali').value.trim();
     if (!nama || !wali) return alert("Mohon lengkapi nama calon santri dan nama orang tua!");
     const teks = `Assalamu'alaikum Admin Kampoeng Tahfidz Cilik, saya ingin mendaftarkan santri baru:%0A- Nama: ${nama}%0A- Usia: ${usia} Tahun%0A- Jenjang: ${jenjang}%0A- Nama Wali: ${wali}`;
-    window.open(`https://wa.me{teks}`, '_blank');
+    window.open("https://wa.me/6285291004874?text=" + encodeURIComponent(msg), "_blank");
   }
   // Avatar Default Santri & Logo Default Yayasan (SVG Data URL)
   const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23d1fae5'/><circle cx='50' cy='38' r='18' fill='%23047857'/><path d='M20 88 C20 66, 80 66, 80 88' fill='%23047857'/></svg>";
