@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Signed Release APK (Otomatis)
 
 on:
   push:
@@ -24,6 +24,27 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Ambil keystore dari cache jika sudah pernah dibuat
+        uses: actions/cache@v4
+        with:
+          path: keystore-auto
+          key: ktc-release-keystore-v1
+
+      - name: Buat keystore otomatis jika belum ada
+        run: |
+          mkdir -p keystore-auto
+          if [ ! -f keystore-auto/ktc-release.jks ]; then
+            keytool -genkeypair -v \
+              -keystore keystore-auto/ktc-release.jks \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias ktc-key \
+              -storepass ktc123456 \
+              -keypass ktc123456 \
+              -dname "CN=Kampoeng Tahfidz Cilik, OU=App, O=KTC, L=Bekasi, ST=Jawa Barat, C=ID"
+          fi
+
       - name: Pasang dependensi Capacitor
         run: npm install
 
@@ -48,15 +69,43 @@ jobs:
             fs.writeFileSync(p, xml);
           '
 
+      - name: Salin keystore dan atur versi rilis di Gradle
+        env:
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          cp keystore-auto/ktc-release.jks android/app/ktc-release.jks
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let g = fs.readFileSync(p, "utf8");
+            g = g.replace(/versionCode\s+\d+/, "versionCode " + process.env.RUN_NUM);
+            g = g.replace(/versionName\s+"[^"]+"/, "versionName \"1.0." + process.env.RUN_NUM + "\"");
+            const signingBlock = `
+                signingConfigs {
+                    release {
+                        storeFile file("ktc-release.jks")
+                        storePassword "ktc123456"
+                        keyAlias "ktc-key"
+                        keyPassword "ktc123456"
+                    }
+                }
+                buildTypes {
+                    release {
+                        signingConfig signingConfigs.release
+            `;
+            g = g.replace(/buildTypes\s*\{\s*release\s*\{/, signingBlock);
+            fs.writeFileSync(p, g);
+          '
+
       - name: Sinkronkan file web ke Android
         run: npx cap sync android
 
-      - name: Kompilasi APK Debug
+      - name: Kompilasi APK Release bertanda tangan
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease
 
-      - name: Unggah hasil APK
+      - name: Unggah hasil APK Release
         uses: actions/upload-artifact@v4
         with:
-          name: kampoeng-tahfidz-cilik-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: kampoeng-tahfidz-cilik-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
